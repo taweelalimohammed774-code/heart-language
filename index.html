@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>قلب بـ 32 لغة</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #1f0a1d, #09050c 75%);
+      color: #fff;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow: hidden;
+    }
+    .stage {
+      position: relative;
+      width: min(92vw, 560px);
+      aspect-ratio: 1 / 0.92;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .heart-box {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      animation: beat 1.35s ease-in-out infinite;
+    }
+    @keyframes beat {
+      0%, 100% { transform: scale(1); }
+      25% { transform: scale(1.055); }
+      45% { transform: scale(0.985); }
+      65% { transform: scale(1.035); }
+    }
+    .word {
+      position: absolute;
+      transform: translate(-50%, -50%) scale(0.2);
+      opacity: 0;
+      font-weight: 700;
+      white-space: nowrap;
+      pointer-events: none;
+      text-shadow: 0 0 12px rgba(255, 77, 141, 0.55);
+      transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), color 0.6s ease;
+    }
+    .word.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    .hud {
+      margin-top: 14px;
+      text-align: center;
+      z-index: 2;
+    }
+    .status {
+      font-size: 0.95rem;
+      color: #ffd6e7;
+      margin-bottom: 10px;
+      min-height: 1.4em;
+    }
+    button {
+      background: linear-gradient(135deg, #ff2e7e, #b5179e);
+      color: #fff;
+      border: none;
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(255, 46, 126, 0.35);
+    }
+    button:hover { filter: brightness(1.08); }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div class="heart-box" id="heartBox"></div>
+  </div>
+
+  <div class="hud">
+    <div class="status" id="status">جاري تكوين القلب لغة ورا لغة...</div>
+    <button id="replayBtn" type="button">إعادة العرض</button>
+  </div>
+
+  <script>
+    const items = [
+      { word: "Love", lang: "الإنجليزية" },
+      { word: "بحبك", lang: "العربية" },
+      { word: "Amour", lang: "الفرنسية" },
+      { word: "Amor", lang: "الإسبانية" },
+      { word: "Amore", lang: "الإيطالية" },
+      { word: "Liebe", lang: "الألمانية" },
+      { word: "Amor", lang: "البرتغالية" },
+      { word: "Любовь", lang: "الروسية" },
+      { word: "愛", lang: "اليابانية" },
+      { word: "사랑", lang: "الكورية" },
+      { word: "爱", lang: "الصينية" },
+      { word: "Aşk", lang: "التركية" },
+      { word: "Αγάπη", lang: "اليونانية" },
+      { word: "Liefde", lang: "الهولندية" },
+      { word: "Kärlek", lang: "السويدية" },
+      { word: "Miłość", lang: "البولندية" },
+      { word: "प्यार", lang: "الهندية" },
+      { word: "Yêu", lang: "الفيتنامية" },
+      { word: "Aloha", lang: "الهاوائية" },
+      { word: "Cariño", lang: "الكاريبية" },
+      { word: "Meilė", lang: "الليتوانية" },
+      { word: "Láska", lang: "التشيكية" },
+      { word: "Szerelem", lang: "المجرية" },
+      { word: "Dragoste", lang: "الرومانية" },
+      { word: "Любов", lang: "البلغارية" },
+      { word: "Ljubav", lang: "الكرواتية" },
+      { word: "Rakkaus", lang: "الفنلندية" },
+      { word: "Grá", lang: "الأيرلندية" },
+      { word: "Mīlestība", lang: "اللاتفية" },
+      { word: "Kjærlighet", lang: "النرويجية" },
+      { word: "Aðal", lang: "الأيسلندية" },
+      { word: "Sügav", lang: "الإستونية" },
+    ];
+
+    const palette = ["#ff4d8d", "#ff758f", "#ff8fab", "#c77dff", "#ff2a6d", "#ffb3c6"];
+    const heartBox = document.getElementById("heartBox");
+    const statusEl = document.getElementById("status");
+    const replayBtn = document.getElementById("replayBtn");
+
+    function heartPoint(t) {
+      // معادلة القلب البارامترية
+      const hx = 16 * Math.pow(Math.sin(t), 3);
+      const hy =
+        13 * Math.cos(t) -
+        5 * Math.cos(2 * t) -
+        2 * Math.cos(3 * t) -
+        Math.cos(4 * t);
+
+      // تحويل إلى نسب مئوية داخل الصندوق (0% إلى 100%)
+      const leftPct = 50 + (hx / 18) * 38;
+      const topPct = 50 - (hy / 18) * 38;
+      return { leftPct, topPct };
+    }
+
+    let timers = [];
+    let colorInterval = null;
+
+    function clearAnimation() {
+      timers.forEach((id) => clearTimeout(id));
+      timers = [];
+      if (colorInterval) {
+        clearInterval(colorInterval);
+        colorInterval = null;
+      }
+      heartBox.innerHTML = "";
+    }
+
+    function runHeart() {
+      clearAnimation();
+      statusEl.textContent = "جاري تكوين القلب لغة ورا لغة...";
+
+      const total = items.length;
+      const nodes = [];
+
+      items.forEach((item, idx) => {
+        // نبدأ من أعلى القلب (t = 0) وندور حول المحيط لإظهار الشكل تدريجيًا
+        const t = (idx / total) * Math.PI * 2;
+        const { leftPct, topPct } = heartPoint(t);
+
+        const el = document.createElement("span");
+        el.className = "word";
+        el.textContent = item.word;
+        el.style.left = `${leftPct}%`;
+        el.style.top = `${topPct}%`;
+        el.style.fontSize = item.word.length <= 4 ? "clamp(0.85rem, 2.5vw, 1.2rem)" : "clamp(0.75rem, 2vw, 1rem)";
+        el.style.color = palette[idx % palette.length];
+        heartBox.appendChild(el);
+        nodes.push({ el, idx });
+
+        const delay = idx * 140;
+        const timerId = setTimeout(() => {
+          el.classList.add("show");
+          statusEl.textContent = `تمت إضافة (${idx + 1}/${total}) — ${item.lang}: ${item.word}`;
+        }, delay);
+        timers.push(timerId);
+      });
+
+      const finishDelay = total * 140 + 250;
+      const doneTimer = setTimeout(() => {
+        statusEl.textContent = "اكتمل القلب بـ 32 لغة! ❤️";
+        let shift = 1;
+        colorInterval = setInterval(() => {
+          nodes.forEach(({ el, idx }) => {
+            el.style.color = palette[(idx + shift) % palette.length];
+          });
+          shift++;
+        }, 700);
+      }, finishDelay);
+      timers.push(doneTimer);
+    }
+
+    replayBtn.addEventListener("click", runHeart);
+    runHeart();
+  </script>
+</body>
+</html>
